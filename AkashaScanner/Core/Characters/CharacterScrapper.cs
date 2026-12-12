@@ -22,6 +22,7 @@ namespace AkashaScanner.Core.Characters
         private const int CharacterNameOverridesScore = 70;
         private const int ElementScore = 70;
         private const int FriendshipScore = 70;
+        private const int NoConstellationScore = 70;
         private const int TalentBonusScore = 85;
 
         private static readonly Dictionary<string, Element> Elements = new()
@@ -73,6 +74,7 @@ namespace AkashaScanner.Core.Characters
 
         private Rectangle AttributesRect;
         private Rectangle ConstellationRect;
+        private Rectangle NoConstellationRect;
         private Rectangle ElementRect;
         private Rectangle TalentRect;
 
@@ -115,6 +117,7 @@ namespace AkashaScanner.Core.Characters
 
             AttributesRect = Win.GetRectangle(-310, 80, -70, 380);
             ConstellationRect = Win.GetRectangle(-290, Win.RefHeight / 2 - 195, -190, Win.RefHeight / 2 + 210);
+            NoConstellationRect = Win.GetRectangle(-310, 100, -40, 230);
             ElementRect = Win.GetRectangle(90, 10, 160, 40);
             TalentRect = Win.GetRectangle(25, 114, 214, 215);
 
@@ -158,7 +161,21 @@ namespace AkashaScanner.Core.Characters
                 // Select Constellation
                 Navigation.SelectConstellation();
                 Suspender.Sleep(800);
+                var noConstellationImg = Screenshots.Capture(NoConstellationRect);
                 loadEntryTask();
+
+                // Mannequins have no constellations, so they are skipped rather than exported
+                if (IsMannequin(noConstellationImg))
+                {
+                    Logger.LogInformation("Skipping mannequin");
+                    loadLevelTask();
+                    Navigation.SelectAttributes();
+                    Suspender.Sleep(500);
+                    Navigation.GoNext();
+                    Suspender.Sleep(500);
+                    if (ShouldStop()) break;
+                    continue;
+                }
 
                 if (entry == null)
                 {
@@ -241,6 +258,12 @@ namespace AkashaScanner.Core.Characters
             {
                 ResultHandler.Save();
             }
+        }
+
+        private bool IsMannequin(Bitmap image)
+        {
+            var text = Ocr.FindText(image, inverted: true);
+            return text.FuzzySearch("This character doesn't have Constellations") > NoConstellationScore;
         }
 
         private Mat GetLockImage()
