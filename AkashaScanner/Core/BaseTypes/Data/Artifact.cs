@@ -14,7 +14,7 @@ namespace AkashaScanner.Core.BaseTypes.Data
         public bool Locked;
         public bool Sanctifying;
 
-        public static bool IsValid() => true;
+        public bool IsValid() => true;
 
         private bool PrintMembers(StringBuilder builder)
         {

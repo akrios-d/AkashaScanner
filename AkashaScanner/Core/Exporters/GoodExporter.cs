@@ -18,7 +18,7 @@ namespace AkashaScanner.Core.Exporters
             JObject obj = new()
             {
                 ["format"] = "GOOD",
-                ["version"] = 2,
+                ["version"] = 3,
                 ["source"] = "AkashaScanner",
             };
 
@@ -97,7 +97,7 @@ namespace AkashaScanner.Core.Exporters
                 JArray arr = new();
                 foreach (var artifact in data)
                 {
-                    if (!Artifact.IsValid()) continue;
+                    if (!artifact.IsValid()) continue;
                     JArray substats = new();
                     foreach (var substat in artifact.Substats)
                     {

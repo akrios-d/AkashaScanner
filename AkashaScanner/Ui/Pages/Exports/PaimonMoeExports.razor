@@ -10,7 +10,6 @@
 @inject IDataFileRepository<CharacterOutput> CharacterDataFiles
 @inject ICharacterCollection CharacterCollections
 @inject IPaimonMoeImporter PaimonImporter
-@inject IJSRuntime JS
 @inject ILogger<IPaimonMoeImporter> Logger
 
 <ExportLayout Enabled="@(SelectedAchievementFile is not null || !string.IsNullOrEmpty(ImportedContent))" OnSubmit="@ExportData">
@@ -158,7 +157,7 @@
             if (PaimonMoeExporter.Export(out var result, SelectedAchievementFile, ImportedContent, SelectedCharacterFile))
             {
                 var timestamp = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
-                await JS.InvokeAsync<bool>("__akasha_saveAsJson", $"paimon-moe_{timestamp}.json", result);
+                await JsonFileSaver.SaveAsync($"paimon-moe_{timestamp}.json", result);
             }
         }
         catch (Exception ex)
