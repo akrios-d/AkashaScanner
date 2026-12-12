@@ -21,7 +21,22 @@ namespace AkashaScanner.Core.Scrappers
         protected IScrapPlanManager<C, R> ScrapPlan { get; init; } = default!;
 
         private readonly object Mutex = new();
+        private readonly List<string> Issues = new();
         protected volatile bool Interrupted = false;
+
+        public IReadOnlyList<string> ScanIssues
+        {
+            get
+            {
+                lock (Issues) return Issues.ToList();
+            }
+        }
+
+        protected void AddIssue(string message)
+        {
+            lock (Issues) Issues.Add(message);
+            Logger.LogWarning("{issue}", message);
+        }
 
         protected virtual void Init()
         {
@@ -92,6 +107,7 @@ namespace AkashaScanner.Core.Scrappers
         public bool Start(C config)
         {
             ScrapPlan.Configure(config);
+            lock (Issues) Issues.Clear();
             if (!SetProcessActive())
             {
                 return false;

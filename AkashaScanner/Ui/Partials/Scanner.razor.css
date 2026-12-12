@@ -39,3 +39,11 @@
 .status-icon--failed {
     fill: var(--error-text);
 }
+
+.scan-issues {
+    text-align: left;
+    max-width: 480px;
+    margin: 0;
+    padding-left: 20px;
+    color: var(--error-text);
+}
