@@ -9,7 +9,7 @@
 @inject ICharacterCollection CharacterCollection
 @inject IScrapper<IWeaponConfig> WeaponScrapper
 
-<Scanner Model="@Data" Enabled="@Enabled" OnSubmit="@HandleSubmit">
+<Scanner Model="@Data" Enabled="@Enabled" OnSubmit="@HandleSubmit" GetIssues="@(() => WeaponScrapper.ScanIssues)">
     <Instructions>
         <li>Update game data below if needed.</li>
         <li>Fill in the options below.</li>

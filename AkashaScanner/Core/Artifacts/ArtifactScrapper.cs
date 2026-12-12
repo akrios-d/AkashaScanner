@@ -114,10 +114,10 @@ namespace AkashaScanner.Core.Artifacts
             RarityStarAreaMax = Win.Scale(Win.Scale(155));
         }
 
-        protected override Artifact ProcessImage(Bitmap image, IArtifactConfig config)
+        protected override Artifact? ProcessImage(Bitmap image, IArtifactConfig config)
         {
             Artifact artifact = new();
-            LoadEntry(image, artifact);
+            if (!LoadEntry(image, artifact)) return null;
             LoadRarity(image, artifact);
             LoadLevel(image, artifact);
             LoadSubStats(image, artifact);
@@ -126,28 +126,36 @@ namespace AkashaScanner.Core.Artifacts
             return artifact;
         }
 
-        private void LoadEntry(Bitmap image, Artifact artifact)
+        // Returns false when the item should be skipped because its name is not identified.
+        private bool LoadEntry(Bitmap image, Artifact artifact)
         {
-            var entry = GetItemEntry(Ocr, image);
-            if (entry is not null)
+            var entry = GetItemEntry(Ocr, image, out var name);
+            if (entry is null)
             {
-                var slot = entry.Slot;
-                artifact.Slot = slot;
-                artifact.SetName = entry.SetName;
-                if (artifact.Slot == ArtifactSlot.Flower)
-                {
-                    artifact.MainStat = ArtifactStatType.HpFlat;
-                }                    
-                else if (artifact.Slot == ArtifactSlot.Plume)
-                {
-                    artifact.MainStat = ArtifactStatType.AtkFlat;
-                }                    
-                else if (artifact.Slot != ArtifactSlot.Invalid)
-                {
-                    LoadMainStat(image, artifact);
-                }                    
+                if (!IsUnrelatedName(name))
+                    ReportUnidentifiedItem("artifact", name);
+                return false;
             }
+
+            var slot = entry.Slot;
+            artifact.Slot = slot;
+            artifact.SetName = entry.SetName;
+            if (artifact.Slot == ArtifactSlot.Flower)
+            {
+                artifact.MainStat = ArtifactStatType.HpFlat;
+            }
+            else if (artifact.Slot == ArtifactSlot.Plume)
+            {
+                artifact.MainStat = ArtifactStatType.AtkFlat;
+            }
+            else if (artifact.Slot != ArtifactSlot.Invalid)
+            {
+                LoadMainStat(image, artifact);
+            }
+            return true;
         }
+
+        private static string Describe(Artifact artifact) => $"the {artifact.Slot} of {artifact.SetName}";
 
         protected virtual void LoadMainStat(Bitmap image, Artifact artifact)
         {
@@ -160,7 +168,7 @@ namespace AkashaScanner.Core.Artifacts
             }
             else
             {
-                Logger.LogWarning("Failed to identify main stat from OCR: {Text}", text);
+                AddIssue($"Could not read the main stat of {Describe(artifact)}: \"{text}\".");
             }
         }
 
@@ -186,7 +194,7 @@ namespace AkashaScanner.Core.Artifacts
             artifact.Rarity = rarity;
             if (rarity == 0)
             {
-                Logger.LogWarning("Fail to identify the rarity of artifact");
+                AddIssue($"Could not read the rarity of {Describe(artifact)}.");
             }
         }
 
@@ -211,7 +219,7 @@ namespace AkashaScanner.Core.Artifacts
             else
             {
                 //image.Save("text.png");
-                Logger.LogWarning("Failed to identify the level of artifact. Extracted text: {text}", text);
+                AddIssue($"Could not read the level of {Describe(artifact)}: \"{text}\".");
             }
         }
 

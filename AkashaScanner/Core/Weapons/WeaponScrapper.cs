@@ -76,28 +76,34 @@ namespace AkashaScanner.Core.Weapons
             LevelRect = Win.ScaleRectangle(20, 206, 84, 18);
         }
 
-        protected override Weapon ProcessImage(Bitmap image, IWeaponConfig config)
+        protected override Weapon? ProcessImage(Bitmap image, IWeaponConfig config)
         {
             using var ocr = Ocr.GetInstance();
             Weapon weapon = new();
-            LoadEntry(ocr, image, weapon);
+            if (!LoadEntry(ocr, image, weapon)) return null;
             LoadLevel(ocr, image, weapon);
             LoadEquipped(ocr, image, weapon, config.CharacterNameOverrides);
             Logger.LogInformation("Weapon: {weapon}", weapon);
             return weapon;
         }
 
-        private void LoadEntry(ITextRecognitionService ocr, Bitmap image, Weapon weapon)
+        // Returns false when the item should be skipped because its name is not identified.
+        private bool LoadEntry(ITextRecognitionService ocr, Bitmap image, Weapon weapon)
         {
-            var entry = GetItemEntry(ocr, image);
-            if (entry != null)
+            var entry = GetItemEntry(ocr, image, out var name);
+            if (entry is null)
             {
-                weapon.Name = entry.Name;
-                weapon.Rarity = entry.Rarity;
-                weapon.Type = entry.Type;
-                if (entry.Rarity >= 3)
-                    LoadRefinement(ocr, image, weapon);
+                if (!IsUnrelatedName(name))
+                    ReportUnidentifiedItem("weapon", name);
+                return false;
             }
+
+            weapon.Name = entry.Name;
+            weapon.Rarity = entry.Rarity;
+            weapon.Type = entry.Type;
+            if (entry.Rarity >= 3)
+                LoadRefinement(ocr, image, weapon);
+            return true;
         }
 
         private void LoadLevel(ITextRecognitionService ocr, Bitmap image, Weapon weapon)
@@ -113,7 +119,7 @@ namespace AkashaScanner.Core.Weapons
             }
             else
             {
-                Logger.LogWarning("Fail to identify the level of weapon: {text}", text);
+                AddIssue($"Could not read the level of {weapon.Name}: \"{text}\".");
             }
         }
 
@@ -127,7 +133,7 @@ namespace AkashaScanner.Core.Weapons
             }
             else
             {
-                Logger.LogWarning("Fail to identify the refinement of weapon: {text}", text);
+                AddIssue($"Could not read the refinement of {weapon.Name}.");
             }
         }
 

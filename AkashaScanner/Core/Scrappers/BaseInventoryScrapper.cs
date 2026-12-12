@@ -33,9 +33,9 @@ namespace AkashaScanner.Core.Scrappers
             return img;
         }
 
-        protected E? GetItemEntry(ITextRecognitionService ocr, Bitmap image)
+        protected E? GetItemEntry(ITextRecognitionService ocr, Bitmap image, out string name)
         {
-            var name = string.Join(' ', ocr.FindLines(image, region: NameRect, inverted: true));
+            name = string.Join(' ', ocr.FindLines(image, region: NameRect, inverted: true));
             var item = InventoryCollection.SearchByName(name);
             return item;
         }
