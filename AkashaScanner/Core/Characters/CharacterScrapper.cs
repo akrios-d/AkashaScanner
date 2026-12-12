@@ -42,7 +42,8 @@ namespace AkashaScanner.Core.Characters
         static CharacterScrapper()
         {
 
-            var ascensions = new List<int>() { 1, 20, 40, 50, 60, 70, 80, 90 };
+            // Level caps per ascension phase; phases 7 and 8 raise the cap to 95 and 100
+            var ascensions = new List<int>() { 1, 20, 40, 50, 60, 70, 80, 90, 95, 100 };
             for (int i = 1; i < ascensions.Count; ++i)
             {
                 var asc = i - 1;
