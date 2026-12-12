@@ -8,7 +8,8 @@
 @inject ICharacterCollection CharacterCollection
 @inject IScrapper<ICharacterConfig> CharacterScrapper
 
-<Scanner Model="@Data" Enabled="@Enabled" OnSubmit="@HandleSubmit">
+<Scanner Model="@Data" Enabled="@Enabled" OnSubmit="@HandleSubmit" GetIssues="@(() => CharacterScrapper.ScanIssues)">
+    
     <Instructions>
         <li>Update game data below if needed.</li>
         <li>Fill in the options below (Optional).</li>

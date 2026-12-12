@@ -57,7 +57,7 @@ namespace AkashaScanner.Core.Characters
                 }
             }
 
-            // Levels 95 and 100 are still ascension 6 in genshin-site data
+            // Levels 95 and 100 are now supported
             foreach (var maxLevel in new[] { 95, 100 })
             {
                 for (int level = 90; level <= maxLevel; ++level)
@@ -147,6 +147,7 @@ namespace AkashaScanner.Core.Characters
             using var lockImg = GetLockImage();
             var queue = new TaskQueue();
             var names = new HashSet<string>();
+            string? firstName = null;
             int order = 0;
 
             while (!ShouldStop())
@@ -188,7 +189,14 @@ namespace AkashaScanner.Core.Characters
                     continue;
                 }
 
-                if (!names.Add(entry.Name)) break;
+                if (!names.Add(entry.Name))
+                {
+                    // Reaching the first character again means the list has wrapped around and the scan is complete
+                    if (entry.Name != firstName)
+                        AddIssue($"Scan ended early because {entry.Name} was already scanned (after {names.Count} characters). Check the last characters in the game.");
+                    break;
+                }
+                firstName ??= entry.Name;
 
                 if (ShouldStop()) break;
 
@@ -210,19 +218,19 @@ namespace AkashaScanner.Core.Characters
                     Navigation.SelectTalent(attackIdx);
                     Suspender.Sleep(200);
                     var attackImg = Screenshots.Capture(TalentRect);
-                    queue.Add(() => character.AttackLevel = GetTalentLevel(attackImg, "Normal Attack"));
+                    queue.Add(() => character.AttackLevel = GetTalentLevel(attackImg, entry.Name, "Normal Attack"));
 
                     var skillIdx = entry.Talents.FindIndex(t => t.Type == TalentType.Skill);
                     Navigation.SelectTalent(skillIdx);
                     Suspender.Sleep(200);
                     var skillImg = Screenshots.Capture(TalentRect);
-                    queue.Add(() => character.SkillLevel = GetTalentLevel(skillImg, "Skill"));
+                    queue.Add(() => character.SkillLevel = GetTalentLevel(skillImg, entry.Name, "Skill"));
 
                     var burstIdx = entry.Talents.FindIndex(t => t.Type == TalentType.Burst);
                     Navigation.SelectTalent(burstIdx);
                     Suspender.Sleep(200);
                     var burstImg = Screenshots.Capture(TalentRect);
-                    queue.Add(() => character.BurstLevel = GetTalentLevel(burstImg, "Burst"));
+                    queue.Add(() => character.BurstLevel = GetTalentLevel(burstImg, entry.Name, "Burst"));
 
                     Navigation.DeselectTalent();
                     Suspender.Sleep(200);
@@ -262,8 +270,9 @@ namespace AkashaScanner.Core.Characters
 
         private bool IsMannequin(Bitmap image)
         {
-            var text = Ocr.FindText(image, inverted: true);
-            return text.FuzzySearch("This character doesn't have Constellations") > NoConstellationScore;
+            // The message wraps onto several lines, so the lines are joined before matching
+            var text = string.Join(' ', Ocr.FindLines(image, inverted: true));
+            return text.PartialSearch("This character doesn't have Constellations") > NoConstellationScore;
         }
 
         private Mat GetLockImage()
@@ -347,7 +356,7 @@ namespace AkashaScanner.Core.Characters
             }
             else
             {
-                Logger.LogWarning("Fail to find a character matching {text}", text);
+                AddIssue($"Could not identify a character from the name \"{text}\"; it was skipped.");
             }
             return entry;
         }
@@ -369,7 +378,7 @@ namespace AkashaScanner.Core.Characters
                     return entry;
                 }
             }
-            Logger.LogWarning("Fail to identify Traveler's element: {text}", text);
+            AddIssue($"Could not identify the Traveler's element from \"{text}\"; it was skipped.");
             return null;
         }
 
@@ -427,7 +436,7 @@ namespace AkashaScanner.Core.Characters
             return max < ConstellationLockScore;
         }
 
-        private int GetTalentLevel(Bitmap image, string field)
+        private int GetTalentLevel(Bitmap image, string characterName, string field)
         {
             using var ocr = Ocr.GetInstance();
             var levelText = ocr.FindText(image, region: TalentLevelRect, inverted: true);
@@ -456,7 +465,7 @@ namespace AkashaScanner.Core.Characters
                 return currentLevel - bonusLevel;
             }
             // Whenever it fails to recognize the level it is most likely to be 1
-            Logger.LogWarning("Fail to parse talent level of {field}, assuming it is 1: {text}", field, levelText);
+            AddIssue($"Could not read the {field} talent level of {characterName} (read \"{levelText}\"); it was set to 1.");
             return 1;
         }
     }
