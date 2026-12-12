@@ -107,12 +107,21 @@ namespace AkashaScanner.Core.Scrappers
             }
         }
 
-        protected abstract R ProcessImage(Bitmap image, C config);
+        // Returns null when the item should be skipped.
+        protected abstract R? ProcessImage(Bitmap image, C config);
+
+        protected void ReportUnidentifiedItem(string itemType, string name)
+        {
+            AddIssue(name.Length == 0
+                ? $"Could not read the name of a {itemType}; it was skipped."
+                : $"Could not identify a {itemType} from the name \"{name}\"; it was skipped.");
+        }
 
         private void CreateTask(Bitmap image, int order, C config)
         {
             if (ScrapPlan.ShouldStopProcessing(order)) return;
             var data = ProcessImage(image, config);
+            if (data is null) return;
             var result = ScrapPlan.Add(data, order);
             if (result.ShouldKeep())
                 ResultHandler.Add(data, order);
@@ -160,8 +169,13 @@ namespace AkashaScanner.Core.Scrappers
         private bool IsItemUnrelated(Bitmap img)
         {
             if (UnrelatedItems.Count == 0) return false;
-            var text = Ocr.FindText(img, inverted: true);
-            (int score, string _) = text.FuzzySearch(UnrelatedItems);
+            return IsUnrelatedName(Ocr.FindText(img, inverted: true));
+        }
+
+        protected bool IsUnrelatedName(string name)
+        {
+            if (UnrelatedItems.Count == 0) return false;
+            (int score, string _) = name.FuzzySearch(UnrelatedItems);
             return score >= IsUnrelatedMinScore;
         }
     }
