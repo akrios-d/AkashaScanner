@@ -55,6 +55,17 @@ namespace AkashaScanner.Core.Characters
                     AllLevelsText.Add(text);
                 }
             }
+
+            // Levels 95 and 100 are still ascension 6 in genshin-site data
+            foreach (var maxLevel in new[] { 95, 100 })
+            {
+                for (int level = 90; level <= maxLevel; ++level)
+                {
+                    var text = $"{level} / {maxLevel}";
+                    AllLevels.Add(text, (level, 6));
+                    AllLevelsText.Add(text);
+                }
+            }
         }
 
         private readonly ICharacterNavigation Navigation;
