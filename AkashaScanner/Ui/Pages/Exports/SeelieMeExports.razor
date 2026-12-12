@@ -67,7 +67,7 @@
             if (SeelieMeExporter.Export(out var str, AchievementSelectedFile, importContent))
             {
                 var now = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
-                await JS.InvokeAsync<bool>("__akasha_saveAsJson", $"seelie-me_{now}.json", str);
+                await JsonFileSaver.SaveAsync($"seelie-me_{now}.json", str);
             }
         }
     }

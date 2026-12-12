@@ -10,7 +10,6 @@
 @inject IArtifactCollection ArtifactCollections
 @inject IDataFileRepository<CharacterOutput> CharacterDataFiles
 @inject ICharacterCollection CharacterCollections
-@inject IJSRuntime JS
 
 <ExportLayout Enabled="@Enabled" OnSubmit="@HandleSubmit">
     <DataFileListOptional Title="Export weapons"
@@ -24,7 +23,14 @@
                           FileList="@CharacterFileList" @bind-Value="@SelectedCharacterFile" />
 </ExportLayout>
 
+@if (ErrorMessage is not null)
+{
+    <p class="export-error" style="color: #ff6b6b;">@ErrorMessage</p>
+}
+
 @code {
+    private string? ErrorMessage { get; set; }
+
     private IDataFile<WeaponOutput>? SelectedWeaponFile { get; set; }
     private List<IDataFile<WeaponOutput>> WeaponFileList { get; set; } = new();
 
@@ -50,10 +56,33 @@
 
     private async Task HandleSubmit()
     {
-        if (Enabled && GoodExporter.Export(out var str, SelectedWeaponFile, SelectedArtifactFile, SelectedCharacterFile))
+        ErrorMessage = null;
+        if (!Enabled) return;
+
+        try
         {
+            if (!GoodExporter.Export(out var str, SelectedWeaponFile, SelectedArtifactFile, SelectedCharacterFile))
+            {
+                Logger.LogError("GOOD export failed: the selected data files could not be read.");
+                ErrorMessage = "Az exportálás sikertelen: a kiválasztott fájlok nem olvashatók. Részletek a naplóban.";
+                return;
+            }
+
             var now = DateTime.Now.ToString("yyyy-MM-dd_HH-mm-ss");
-            await JS.InvokeAsync<bool>("__akasha_saveAsJson", $"GOOD_{now}.json", str);
+            var path = await JsonFileSaver.SaveAsync($"GOOD_{now}.json", str);
+            if (path is null)
+            {
+                Logger.LogInformation("GOOD export cancelled by the user.");
+            }
+            else
+            {
+                Logger.LogInformation("GOOD export saved to {Path}.", path);
+            }
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "GOOD export failed.");
+            ErrorMessage = "Az exportálás hibába ütközött. Részletek a naplóban.";
         }
     }
 }
