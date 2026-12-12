@@ -42,8 +42,7 @@ namespace AkashaScanner.Core.Characters
         static CharacterScrapper()
         {
 
-            // Level caps per ascension phase; phases 7 and 8 raise the cap to 95 and 100
-            var ascensions = new List<int>() { 1, 20, 40, 50, 60, 70, 80, 90, 95, 100 };
+            var ascensions = new List<int>() { 1, 20, 40, 50, 60, 70, 80, 90 };
             for (int i = 1; i < ascensions.Count; ++i)
             {
                 var asc = i - 1;
@@ -53,6 +52,17 @@ namespace AkashaScanner.Core.Characters
                 {
                     var text = $"{level} / {maxLevel}";
                     AllLevels.Add(text, (level, asc));
+                    AllLevelsText.Add(text);
+                }
+            }
+
+            // Levels 95 and 100 are still ascension 6 in genshin-site data
+            foreach (var maxLevel in new[] { 95, 100 })
+            {
+                for (int level = 90; level <= maxLevel; ++level)
+                {
+                    var text = $"{level} / {maxLevel}";
+                    AllLevels.Add(text, (level, 6));
                     AllLevelsText.Add(text);
                 }
             }
