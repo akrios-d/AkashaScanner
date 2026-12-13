@@ -6,7 +6,7 @@ namespace AkashaScanner.Core.DataCollections
     public sealed class ArtifactCollection : BaseCollection<List<ArtifactEntry>>, IArtifactCollection
     {
         private const int FuzzySearchMinScore = 80;
-        protected override int CurrentVersion => 1;
+        protected override int CurrentVersion => 2;
         protected override string LocalFile => "artifacts.json";
 
         public ArtifactCollection(ILogger<ArtifactCollection> logger, IRepository<List<ArtifactEntry>> repository)
