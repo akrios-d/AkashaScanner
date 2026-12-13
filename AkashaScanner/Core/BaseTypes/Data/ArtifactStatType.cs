@@ -89,6 +89,7 @@
                     ArtifactStatType.ElectroDmg,
                     ArtifactStatType.HydroDmg,
                     ArtifactStatType.AnemoDmg,
+                    ArtifactStatType.PhysicalDmg,
                     ArtifactStatType.GeoDmg,
                     ArtifactStatType.DendroDmg,
                 }
