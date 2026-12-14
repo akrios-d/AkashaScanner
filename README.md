@@ -31,7 +31,7 @@ A Genshin Impact tool that extracts your account data, including achievements, c
 
 ## Features
 
-- Scans achievements, characters, artifacts, and weapons by taking and analyzing screenshots of the game automatically
+- Scans achievements, characters, artifacts, weapons, and materials by taking and analyzing screenshots of the game automatically
 - Exports achievements (and characters) to a format compatible with [Paimon.moe](https://paimon.moe) and [Seelie.me](https://seelie.me), a tool for you to track your achievement progress
 - Exports game data in `GOOD`,
 a format compatible with tools like
@@ -74,6 +74,11 @@ The scanner uses mouse and keyboard input to automate the scanning.
 
 If you want to interrupt the scan, you may minimize or exit the game using hotkeys like Alt+Tab or Win+D.
 If you interrupt the scan, keep in mind that all progress will be lost.
+
+The material scanner reads the Character Development Items and Materials inventory tabs.
+Unrecognized materials and unreadable quantities are reported and omitted; the resulting
+partial scan can still be exported as GOOD. Importing it into a tool that replaces its
+material inventory may remove previously saved quantities for omitted materials.
 
 
 ## FAQ

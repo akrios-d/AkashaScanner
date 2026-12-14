@@ -13,7 +13,8 @@ namespace AkashaScanner.Core.Exporters
             [MaybeNullWhen(false)] out string output,
             IDataFile<WeaponOutput>? weaponFile = null,
             IDataFile<ArtifactOutput>? artifactFile = null,
-            IDataFile<CharacterOutput>? characterFile = null)
+            IDataFile<CharacterOutput>? characterFile = null,
+            IDataFile<MaterialOutput>? materialFile = null)
         {
             JObject obj = new()
             {
@@ -122,6 +123,24 @@ namespace AkashaScanner.Core.Exporters
                     arr.Add(dict);
                 }
                 obj["artifacts"] = arr;
+            }
+
+            if (materialFile != null)
+            {
+                if (!materialFile.Read(out var data))
+                {
+                    output = null;
+                    return false;
+                }
+                JObject materials = new();
+                foreach (var material in data)
+                {
+                    var key = ToKey(material.Name);
+                    if (string.IsNullOrEmpty(key) || material.Count <= 0 || materials.ContainsKey(key))
+                        throw new InvalidDataException($"Invalid or duplicate material in GOOD export: {material.Name}.");
+                    materials[key] = material.Count;
+                }
+                obj["materials"] = materials;
             }
 
             output = obj.ToString();

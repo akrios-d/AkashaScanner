@@ -10,6 +10,7 @@
 @inject IArtifactCollection ArtifactCollections
 @inject IDataFileRepository<CharacterOutput> CharacterDataFiles
 @inject ICharacterCollection CharacterCollections
+@inject IDataFileRepository<MaterialOutput> MaterialDataFiles
 
 <ExportLayout Enabled="@Enabled" OnSubmit="@HandleSubmit">
     <DataFileListOptional Title="Export weapons"
@@ -21,6 +22,9 @@
     <DataFileListOptional Title="Export characters"
                           TitleNegative="Do not export characters"
                           FileList="@CharacterFileList" @bind-Value="@SelectedCharacterFile" />
+    <DataFileListOptional Title="Export materials"
+                          TitleNegative="Do not export materials"
+                          FileList="@MaterialFileList" @bind-Value="@SelectedMaterialFile" />
 </ExportLayout>
 
 @if (ErrorMessage is not null)
@@ -40,7 +44,10 @@
     private IDataFile<CharacterOutput>? SelectedCharacterFile { get; set; }
     private List<IDataFile<CharacterOutput>> CharacterFileList { get; set; } = new();
 
-    private bool Enabled => SelectedWeaponFile != null || SelectedArtifactFile != null || SelectedCharacterFile != null;
+    private IDataFile<MaterialOutput>? SelectedMaterialFile { get; set; }
+    private List<IDataFile<MaterialOutput>> MaterialFileList { get; set; } = new();
+
+    private bool Enabled => SelectedWeaponFile != null || SelectedArtifactFile != null || SelectedCharacterFile != null || SelectedMaterialFile != null;
 
     protected override Task OnInitializedAsync()
     {
@@ -51,6 +58,8 @@
         SelectedArtifactFile = ArtifactFileList.FirstOrDefault();
         CharacterFileList = CharacterDataFiles.List();
         SelectedCharacterFile = CharacterFileList.FirstOrDefault();
+        MaterialFileList = MaterialDataFiles.List();
+        SelectedMaterialFile = MaterialFileList.FirstOrDefault();
         return Task.CompletedTask;
     }
 
@@ -61,7 +70,7 @@
 
         try
         {
-            if (!GoodExporter.Export(out var str, SelectedWeaponFile, SelectedArtifactFile, SelectedCharacterFile))
+            if (!GoodExporter.Export(out var str, SelectedWeaponFile, SelectedArtifactFile, SelectedCharacterFile, SelectedMaterialFile))
             {
                 Logger.LogError("GOOD export failed: the selected data files could not be read.");
                 ErrorMessage = "Az exportálás sikertelen: a kiválasztott fájlok nem olvashatók. Részletek a naplóban.";
