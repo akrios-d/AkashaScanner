@@ -19,6 +19,7 @@ namespace AkashaScanner.Core.Materials
         private readonly IMouseService Mouse;
         private Rectangle GridRect;
         private Rectangle TabNameRect;
+        private Rectangle MoraRect;
 
         public MaterialScrapper(
             ILogger<MaterialScrapper> logger,
@@ -51,15 +52,18 @@ namespace AkashaScanner.Core.Materials
             base.Init();
             GridRect = Win.GetRectangle(0, 60, 860, -80);
             TabNameRect = Win.GetRectangle(90, 8, 320, 55);
+            MoraRect = Win.GetRectangle(262, -54, 358, -26);
         }
 
         protected override void Execute(IMaterialConfig config)
         {
             var materials = new Dictionary<string, Material>(StringComparer.OrdinalIgnoreCase);
             var conflicts = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var moraReadings = new List<int>();
             StartMonitoringProcess();
             try
             {
+                using var ocr = Ocr.GetInstance();
                 foreach (var (tab, name) in new[] { (2, "Character Development Items"), (4, "Materials") })
                 {
                     if (ShouldStop()) break;
@@ -72,6 +76,12 @@ namespace AkashaScanner.Core.Materials
                         AddIssue($"Could not open the {name} tab (read \"{tabName}\"); it was skipped.");
                         continue;
                     }
+                    if (ReadMora(ocr, out var mora))
+                    {
+                        Logger.LogInformation("Mora on {tab}: {mora}", name, mora);
+                        moraReadings.Add(mora);
+                    }
+                    else AddIssue($"Could not read the mora amount on the {name} tab.");
                     if (!MoveToTop(name)) continue;
                     ScanTab(name, materials, conflicts);
                 }
@@ -82,10 +92,39 @@ namespace AkashaScanner.Core.Materials
             }
 
             if (Interrupted) return;
+            AddMora(moraReadings, materials);
+
             var order = 0;
             foreach (var material in materials.Values)
                 ResultHandler.Add(material, ++order);
             ResultHandler.Save();
+        }
+
+        private bool ReadMora(ITextRecognitionService ocr, out int mora)
+        {
+            using var image = Screenshots.Capture(MoraRect);
+            if (MaterialGrid.TryParseQuantity(CleanMora(ocr.FindText(image, inverted: true)), out mora)) return true;
+
+            using var enlarged = MaterialGrid.Enlarge(image, 3);
+            return MaterialGrid.TryParseQuantity(CleanMora(ocr.FindText(enlarged, inverted: true)), out mora);
+        }
+
+        private static string CleanMora(string text) => new(text.Where(c => c is >= '0' and <= '9').ToArray());
+
+        private void AddMora(List<int> readings, Dictionary<string, Material> materials)
+        {
+            var distinct = readings.Distinct().ToList();
+            if (distinct.Count == 0)
+            {
+                AddIssue("Mora was not read on any tab; it was not exported.");
+                return;
+            }
+            if (distinct.Count > 1)
+            {
+                AddIssue($"Conflicting mora readings ({string.Join(" and ", distinct)}); mora was not exported.");
+                return;
+            }
+            materials.Add("Mora", new Material { Name = "Mora", Count = distinct[0] });
         }
 
         private bool MoveToTop(string tab)

@@ -75,7 +75,7 @@ The scanner uses mouse and keyboard input to automate the scanning.
 If you want to interrupt the scan, you may minimize or exit the game using hotkeys like Alt+Tab or Win+D.
 If you interrupt the scan, keep in mind that all progress will be lost.
 
-The material scanner reads the Character Development Items and Materials inventory tabs.
+The material scanner reads the Character Development Items and Materials inventory tabs, including the Mora amount shown in the bottom-left corner.
 Unrecognized materials and unreadable quantities are reported and omitted; the resulting
 partial scan can still be exported as GOOD. Importing it into a tool that replaces its
 material inventory may remove previously saved quantities for omitted materials.

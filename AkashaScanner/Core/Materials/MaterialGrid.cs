@@ -133,8 +133,17 @@ namespace AkashaScanner.Core.Materials
             return false;
         }
 
-        private static bool TryParseQuantity(string text, out int count) =>
+        internal static bool TryParseQuantity(string text, out int count) =>
             int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out count) && count > 0;
+
+        internal static Bitmap Enlarge(Bitmap image, int factor)
+        {
+            var scaled = new Bitmap(image.Width * factor, image.Height * factor, PixelFormat.Format24bppRgb);
+            using var graphics = Graphics.FromImage(scaled);
+            graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
+            graphics.DrawImage(image, new Rectangle(0, 0, scaled.Width, scaled.Height));
+            return scaled;
+        }
 
         private static string ReadUpscaled(
             Bitmap image, Tile tile, GameWindow win, ITextRecognitionService ocr, int width)
@@ -142,12 +151,7 @@ namespace AkashaScanner.Core.Materials
             var rect = new Rectangle(
                 win.Scale(119 + tile.Column * 98 - width / 2), tile.Top, win.Scale(width), tile.Height);
             using var crop = image.Clone(rect, PixelFormat.Format24bppRgb);
-            using var scaled = new Bitmap(crop.Width * 3, crop.Height * 3, PixelFormat.Format24bppRgb);
-            using (var graphics = Graphics.FromImage(scaled))
-            {
-                graphics.InterpolationMode = InterpolationMode.NearestNeighbor;
-                graphics.DrawImage(crop, new Rectangle(0, 0, scaled.Width, scaled.Height));
-            }
+            using var scaled = Enlarge(crop, 3);
             return ocr.FindText(scaled).Trim();
         }
 
