@@ -1,0 +1,47 @@
+@inherits RazorComponent
+@page "/scanners/material"
+
+@using Core.DataCollections
+@using Core.Scrappers
+
+@inject IMaterialCollection MaterialCollection
+@inject IScrapper<IMaterialConfig> MaterialScrapper
+
+<Scanner Enabled="@MaterialCollectionStatus.IsAvailable"
+         OnSubmit="@HandleSubmit"
+         GetIssues="@(() => MaterialScrapper.ScanIssues)">
+    <Instructions>
+        <li>Update the material names below if needed.</li>
+        <li>Start the game. Game is currently <ProcessStatusDisplay />.</li>
+        <li>Open the inventory and keep the game screen fully visible.</li>
+        <li>Click "Start". The scanner will scan Character Development Items and Materials.</li>
+        <li>Do not move the mouse or press any buttons during the scan.</li>
+        <li>To interrupt the scan, minimize or exit the game.</li>
+        <li>Unrecognized materials and unreadable quantities are skipped and shown as issues. A partial scan can still be exported.</li>
+        <li>Importing a partial export may replace previously saved materials in the destination.</li>
+    </Instructions>
+    <DataUpdates>
+        <DataUpdate Title="Materials" Collection="@MaterialCollection" Status="@MaterialCollectionStatus" EntryType="@(typeof(MaterialEntry))" />
+    </DataUpdates>
+</Scanner>
+
+@code {
+    [Flux.GetDataCollectionStatus(typeof(MaterialEntry))]
+    public Flux.DataCollectionStatus MaterialCollectionStatus { get; set; } = default!;
+
+    protected override Task OnInitializedAsync()
+    {
+        Initialize();
+        return Task.CompletedTask;
+    }
+
+    private bool HandleSubmit() => MaterialScrapper.Start(new MaterialConfig());
+
+    public override void Dispose()
+    {
+        base.Dispose();
+        MaterialScrapper.Dispose();
+    }
+
+    private sealed class MaterialConfig : IMaterialConfig { }
+}

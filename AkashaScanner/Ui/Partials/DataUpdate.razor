@@ -22,6 +22,10 @@
                 <span>Last Updated:</span> <span>@($"{Status.LastUpdate:yyyy-MM-dd HH:mm}")</span>
             }
         </div>
+        @if (ErrorMessage != null)
+        {
+            <div class="body">@ErrorMessage</div>
+        }
         <div class="actions">
             <button type="button" class="button button--primary" @onclick="OnUpdate" disabled="@(Status.IsLoading)">Update</button>
         </div>
@@ -40,6 +44,8 @@
 
     [Parameter]
     public Flux.DataCollectionStatus Status { get; set; } = default!;
+
+    private string? ErrorMessage;
 
     protected override async Task OnInitializedAsync()
     {
@@ -62,8 +68,25 @@
 
     public async Task OnUpdate()
     {
+        ErrorMessage = null;
         Flux.Dispatch(new SetDataCollectionStatusAction() { IsLoading = true, EntryType = EntryType });
-        await Collection.LoadRemote();
-        Flux.Dispatch(new SetDataCollectionStatusAction() { LastUpdate = Collection.GetLastUpdate(), EntryType = EntryType });
+        try
+        {
+            await Collection.LoadRemote();
+            if (!Collection.IsLoaded())
+                throw new InvalidOperationException("The update returned no data.");
+            Flux.Dispatch(new SetDataCollectionStatusAction() { LastUpdate = Collection.GetLastUpdate(), EntryType = EntryType });
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError(ex, "Failed to update {title} data.", Title);
+            ErrorMessage = $"Could not update {Title}. See the log for details.";
+            Flux.Dispatch(new SetDataCollectionStatusAction()
+            {
+                IsOutdated = !Collection.IsLoaded(),
+                LastUpdate = Collection.IsLoaded() ? Collection.GetLastUpdate() : default,
+                EntryType = EntryType,
+            });
+        }
     }
 }

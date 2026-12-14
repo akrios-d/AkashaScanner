@@ -10,7 +10,7 @@ namespace AkashaScanner.Core.DataCollections.Repositories
         private const string EntryListUrl = "https://sg-wiki-api.hoyolab.com/hoyowiki/wapi/get_entry_page_list";
         private const string EntryUrl = "https://sg-wiki-api-static.hoyolab.com/hoyowiki/wapi/entry_page?entry_page_id=";
         private static readonly List<string> EmptyList = new();
-        private const int PageSize = 30;
+        protected virtual int PageSize => 30;
 
         protected ILogger Logger { get; init; } = default!;
         public abstract Task<List<E>?> Load();
@@ -23,17 +23,21 @@ namespace AkashaScanner.Core.DataCollections.Repositories
             {
                 menu_id = MenuId,
                 filters = Filters,
+                page_size = PageSize,
             };
             var resp = await InternalLoadList<T>(client, req);
             if (resp == null) return null;
             var data = resp.data;
             var output = data.list;
-            if (!int.TryParse(data.total, out int total)) return output;
+            if (!int.TryParse(data.total, out int total) || total < 0)
+                throw new InvalidDataException("HoYoWiki returned an invalid entry count.");
             for (int i = 2; total > output.Count; ++i)
             {
                 resp = await InternalLoadList<T>(client, req with { page_num = i });
                 if (resp == null) return null;
                 var list = resp.data.list;
+                if (list.Count == 0)
+                    throw new InvalidDataException($"HoYoWiki returned an empty page before all {total} entries were loaded.");
                 output.AddRange(list);
             }
             return output;
@@ -53,7 +57,10 @@ namespace AkashaScanner.Core.DataCollections.Repositories
             var resp = await client.SendAsync(request);
             resp.EnsureSuccessStatusCode();
             var body = await resp.Content.ReadAsStringAsync();
-            return JsonConvert.DeserializeObject<ListResponse<T>>(body)!;
+            var result = JsonConvert.DeserializeObject<ListResponse<T>>(body);
+            if (result == null || result.retcode != 0 || result.data?.list == null)
+                throw new InvalidDataException($"HoYoWiki could not load an entry page: {result?.message ?? "invalid response"}.");
+            return result;
         }
 
         protected static async Task<T?> LoadEntryPage<T>(HttpClient client, string entryId)
@@ -88,7 +95,7 @@ namespace AkashaScanner.Core.DataCollections.Repositories
             public List<string> filters = new();
             public string menu_id = default!;
             public int page_num = 1;
-            public int page_size = PageSize;
+            public int page_size;
             public bool use_es = true;
         }
         private record ListData<T>
@@ -98,6 +105,8 @@ namespace AkashaScanner.Core.DataCollections.Repositories
         }
         private record ListResponse<T>
         {
+            public int retcode = int.MinValue;
+            public string message = string.Empty;
             public ListData<T> data = default!;
         }
         private record EntryResponse<T>

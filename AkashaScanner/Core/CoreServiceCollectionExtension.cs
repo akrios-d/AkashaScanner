@@ -6,6 +6,7 @@ using AkashaScanner.Core.DataCollections;
 using AkashaScanner.Core.DataCollections.Repositories;
 using AkashaScanner.Core.DataFiles;
 using AkashaScanner.Core.Importers;
+using AkashaScanner.Core.Materials;
 using AkashaScanner.Core.Navigation.Achievement;
 using AkashaScanner.Core.Navigation.Character;
 using AkashaScanner.Core.Navigation.Inventory;
@@ -46,6 +47,9 @@ namespace AkashaScanner.Core
                 .AddSingleton<IRepository<List<WeaponEntry>>, WeaponsHoYoWikiRepository>()
                 .AddSingleton<IWeaponCollection, WeaponCollection>()
 
+                .AddSingleton<IRepository<List<MaterialEntry>>, MaterialsHoYoWikiRepository>()
+                .AddSingleton<IMaterialCollection, MaterialCollection>()
+
                 .AddSingleton<IRepository<List<ArtifactEntry>>, ArtifactsHoYoWikiRepository>()
                 .AddSingleton<IArtifactCollection, ArtifactCollection>()
 
@@ -67,6 +71,11 @@ namespace AkashaScanner.Core
                 .AddScoped<IResultHandler<Weapon>, WeaponResultHandler>()
                 .AddScoped<IScrapPlanManager<IWeaponConfig, Weapon>, WeaponScrapPlan>()
                 .AddScoped<IScrapper<IWeaponConfig>, WeaponScrapper>()
+
+                .AddScoped<IDataFileRepository<MaterialOutput>, MaterialDataFileRepository>()
+                .AddScoped<IResultHandler<Material>, MaterialResultHandler>()
+                .AddScoped<IScrapPlanManager<IMaterialConfig, Material>, MaterialScrapPlan>()
+                .AddScoped<IScrapper<IMaterialConfig>, MaterialScrapper>()
 
                 .AddScoped<IDataFileRepository<ArtifactOutput>, ArtifactDataFileRepository>()
                 .AddScoped<IResultHandler<Artifact>, ArtifactResultHandler>()
